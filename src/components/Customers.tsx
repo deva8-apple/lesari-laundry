@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import type { FormEvent } from 'react'
 import {
   Users,
@@ -10,6 +9,124 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import './Customers.css'
+import { useTranslation } from 'react-i18next'
+import i18n from '../i18n'
+
+// Customer-specific translations use the same language setting as Dashboard.
+const english = {
+  "title": "Customer Database",
+  "description": "Manage Lesari Laundry customers.",
+  "newCustomer": "New Customer",
+  "total": "Total Customers",
+  "registeredMonth": "Registered This Month",
+  "repeat": "Repeat Customers",
+  "awaitingOrders": "Awaiting order data",
+  "search": "Search name or WhatsApp...",
+  "refresh": "Refresh customers",
+  "loading": "Loading customers...",
+  "loadDisplayError": "Customer data could not be loaded.",
+  "noMatch": "No matching customers",
+  "noCustomers": "No customers registered yet",
+  "searchHint": "Try another name or phone number.",
+  "registerHint": "Register your first customer to get started.",
+  "customer": "Customer",
+  "whatsapp": "WhatsApp",
+  "address": "Address",
+  "acquisition": "Acquisition Source",
+  "registered": "Registered",
+  "register": "Register Customer",
+  "close": "Close",
+  "fullName": "Full Name *",
+  "namePlaceholder": "Enter customer name",
+  "phone": "WhatsApp Number *",
+  "phoneHint": "Use 08… or +62… for Indonesia; include the country code for other countries. Format validation does not verify WhatsApp registration.",
+  "addressPlaceholder": "Enter customer address",
+  "hearAbout": "How did you hear about us? *",
+  "chooseSource": "Select source",
+  "details": "Additional Details",
+  "detailsPlaceholder": "Referral name, location, etc.",
+  "signboardDetails": "Off-site sign or billboard location (optional)",
+  "otherDetails": "Describe the source (optional)",
+  "saving": "Registering...",
+  "errorLoad": "Unable to load customers. Please try again.",
+  "errorName": "Please enter the customer name.",
+  "errorPhone": "Please enter a valid international WhatsApp number.",
+  "errorSource": "Please select an acquisition source.",
+  "errorDuplicate": "This WhatsApp number is already registered.",
+  "errorRegister": "Registration failed. Check the data and try again.",
+  "errorConnection": "Connection failed. Please check whether the customer was saved before retrying.",
+  "success": "Customer registered successfully.",
+  "source.GOOGLE": "Google Search / Maps",
+  "source.SOCIAL_MEDIA": "Social Media (Instagram / TikTok / Facebook)",
+  "source.FRIEND_FAMILY": "Friend / Family",
+  "source.SIGNBOARD": "Signboard / Billboard",
+  "source.PASSING_BY": "Passing by",
+  "source.FLYERS": "Flyers / Local Promotion",
+  "source.ACCOMMODATION_REFERRAL": "Hotel / Villa / Kos Referral",
+  "source.DELIVERY_APP": "Grab / Gojek / Other Apps",
+  "source.OTHER": "Other",
+  "sourceForm.SIGNBOARD": "Off-site Sign / Billboard",
+  "sourceForm.PASSING_BY": "Passing by the Shop / Storefront Sign"
+}
+
+const indonesian: Record<keyof typeof english, string> = {
+  "title": "Data Pelanggan",
+  "description": "Kelola data pelanggan Lesari Laundry.",
+  "newCustomer": "Pelanggan Baru",
+  "total": "Total Pelanggan",
+  "registeredMonth": "Pelanggan Baru Bulan Ini",
+  "repeat": "Pelanggan Berulang",
+  "awaitingOrders": "Menunggu data pesanan",
+  "search": "Cari nama atau nomor WhatsApp...",
+  "refresh": "Muat ulang pelanggan",
+  "loading": "Memuat data pelanggan...",
+  "loadDisplayError": "Data pelanggan tidak dapat ditampilkan.",
+  "noMatch": "Pelanggan tidak ditemukan",
+  "noCustomers": "Belum ada pelanggan terdaftar",
+  "searchHint": "Coba nama atau nomor HP lainnya.",
+  "registerHint": "Daftarkan pelanggan pertama untuk memulai.",
+  "customer": "Pelanggan",
+  "whatsapp": "WhatsApp",
+  "address": "Alamat",
+  "acquisition": "Sumber Informasi",
+  "registered": "Tanggal Registrasi",
+  "register": "Daftarkan Pelanggan",
+  "close": "Tutup",
+  "fullName": "Nama Lengkap *",
+  "namePlaceholder": "Masukkan nama pelanggan",
+  "phone": "Nomor WhatsApp *",
+  "phoneHint": "Gunakan 08… atau +62… untuk Indonesia; nomor luar negeri gunakan kode negara. Pemeriksaan format belum memastikan nomor terdaftar di WhatsApp.",
+  "addressPlaceholder": "Masukkan alamat pelanggan",
+  "hearAbout": "Dari mana Anda mengetahui Lesari Laundry? *",
+  "chooseSource": "Pilih sumber informasi",
+  "details": "Keterangan Tambahan",
+  "detailsPlaceholder": "Nama pemberi rekomendasi, lokasi, dll.",
+  "signboardDetails": "Lokasi plang atau billboard di luar toko (opsional)",
+  "otherDetails": "Jelaskan sumber informasi (opsional)",
+  "saving": "Mendaftarkan...",
+  "errorLoad": "Data pelanggan gagal dimuat. Tekan Muat ulang untuk mencoba lagi.",
+  "errorName": "Masukkan nama pelanggan.",
+  "errorPhone": "Masukkan nomor WhatsApp dengan format yang valid, termasuk kode negara.",
+  "errorSource": "Pilih sumber informasi terlebih dahulu.",
+  "errorDuplicate": "Nomor WhatsApp ini sudah terdaftar. Cari pelanggan yang sudah ada.",
+  "errorRegister": "Registrasi gagal. Periksa data dan coba lagi.",
+  "errorConnection": "Koneksi gagal. Periksa apakah pelanggan sudah tersimpan sebelum mencoba lagi.",
+  "success": "Pelanggan berhasil didaftarkan.",
+  "source.GOOGLE": "Google Search / Google Maps",
+  "source.SOCIAL_MEDIA": "Media Sosial (Instagram / TikTok / Facebook)",
+  "source.FRIEND_FAMILY": "Teman / Keluarga",
+  "source.SIGNBOARD": "Plang / Billboard",
+  "source.PASSING_BY": "Lewat Depan Toko",
+  "source.FLYERS": "Brosur / Flyer / Promo Lokal",
+  "source.ACCOMMODATION_REFERRAL": "Rekomendasi Hotel / Villa / Kos",
+  "source.DELIVERY_APP": "Grab / Gojek / Aplikasi Lain",
+  "source.OTHER": "Lainnya",
+  "sourceForm.SIGNBOARD": "Plang / Billboard di Luar Lokasi Toko",
+  "sourceForm.PASSING_BY": "Lewat Depan Toko / Melihat Plang Toko"
+}
+
+i18n.addResourceBundle('en', 'customers', english, true, true)
+i18n.addResourceBundle('id', 'customers', indonesian, true, true)
 
 type Customer = {
   id: string
@@ -22,15 +139,15 @@ type Customer = {
 }
 
 const sources = [
-  { value: 'GOOGLE', label: 'Google Search / Maps' },
-  { value: 'SOCIAL_MEDIA', label: 'Social Media' },
-  { value: 'FRIEND_FAMILY', label: 'Friend / Family' },
-  { value: 'SIGNBOARD', label: 'Signboard / Billboard' },
-  { value: 'PASSING_BY', label: 'Passing By' },
-  { value: 'FLYERS', label: 'Flyers' },
-  { value: 'ACCOMMODATION_REFERRAL', label: 'Hotel / Villa / Kos Referral' },
-  { value: 'DELIVERY_APP', label: 'Grab / Gojek / Other Apps' },
-  { value: 'OTHER', label: 'Other' },
+  { value: 'GOOGLE' },
+  { value: 'SOCIAL_MEDIA' },
+  { value: 'FRIEND_FAMILY' },
+  { value: 'SIGNBOARD' },
+  { value: 'PASSING_BY' },
+  { value: 'FLYERS' },
+  { value: 'ACCOMMODATION_REFERRAL' },
+  { value: 'DELIVERY_APP' },
+  { value: 'OTHER' },
 ]
 
 function normalizePhone(value: string) {
@@ -46,6 +163,14 @@ function normalizePhone(value: string) {
 }
 
 export default function Customers() {
+  const { t, i18n: language } = useTranslation('customers')
+  const savingRef = useRef(false)
+  const localizedDate = (value: string) =>
+    new Date(value).toLocaleDateString(
+      language.resolvedLanguage === 'id' ? 'id-ID' : 'en-GB',
+      { timeZone: 'Asia/Makassar' }
+    )
+
   const [customers, setCustomers] = useState<Customer[]>([])
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -97,7 +222,7 @@ export default function Customers() {
 
       setCustomers(allCustomers)
     } catch {
-      setError('Unable to load customers. Please try again.')
+      setError('errorLoad')
     } finally {
       setLoading(false)
     }
@@ -121,7 +246,7 @@ export default function Customers() {
   ) {
     e.preventDefault()
 
-    if (saving) return
+    if (savingRef.current) return
 
     setFormError('')
     setSuccess('')
@@ -129,20 +254,21 @@ export default function Customers() {
     const normalizedPhone = normalizePhone(phone)
 
     if (!fullName.trim()) {
-      setFormError('Please enter the customer name.')
+      setFormError('errorName')
       return
     }
 
     if (!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
-      setFormError('Please enter a valid international WhatsApp number.')
+      setFormError('errorPhone')
       return
     }
 
     if (!source) {
-      setFormError('Please select an acquisition source.')
+      setFormError('errorSource')
       return
     }
 
+    savingRef.current = true
     setSaving(true)
 
     try {
@@ -158,28 +284,24 @@ export default function Customers() {
 
       if (error) {
         if (error.code === '23505') {
-          setFormError(
-            'This WhatsApp number is already registered.'
-          )
+          setFormError('errorDuplicate')
         } else {
-          setFormError(
-            'Registration failed: ' + error.message
-          )
+          console.warn('[Lesari Customers] registration failed', { code: error.code, message: error.message })
+          setFormError('errorRegister')
         }
 
         return
       }
 
-      setSuccess('Customer registered successfully.')
+      setSuccess('success')
       resetForm()
       setShowForm(false)
 
       await loadCustomers()
     } catch {
-      setFormError(
-        'Connection failed. Please check whether the customer was saved before retrying.'
-      )
+      setFormError('errorConnection')
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
@@ -205,8 +327,7 @@ export default function Customers() {
   ).length
 
   function sourceLabel(value: string) {
-    return sources.find(item => item.value === value)?.label
-      || value
+    return t('source.' + value, { defaultValue: value })
   }
 
   return (
@@ -214,12 +335,13 @@ export default function Customers() {
 
       <div className="customers-toolbar">
         <div>
-          <h2>Customer Database</h2>
-          <p>Manage Lesari Laundry customers.</p>
+          <h2>{t('title')}</h2>
+          <p>{t('description')}</p>
         </div>
 
         <button
           className="customer-add-button"
+          disabled={saving}
           onClick={() => {
             resetForm()
             setSuccess('')
@@ -227,37 +349,37 @@ export default function Customers() {
           }}
         >
           <UserPlus size={18} />
-          New Customer
+          {t('newCustomer')}
         </button>
       </div>
 
       <div className="customer-stats">
         <div className="customer-stat-card">
           <Users size={24} />
-          <p>Total Customers</p>
+          <p>{t('total')}</p>
           <h2>{loading || error ? '—' : customers.length}</h2>
         </div>
 
         <div className="customer-stat-card">
           <UserPlus size={24} />
-          <p>Registered This Month</p>
+          <p>{t('registeredMonth')}</p>
           <h2>{loading || error ? '—' : newCustomers}</h2>
         </div>
 
         <div className="customer-stat-card">
           <RefreshCw size={24} />
-          <p>Repeat Customers</p>
+          <p>{t('repeat')}</p>
           <h2>—</h2>
-          <small>Awaiting order data</small>
+          <small>{t('awaitingOrders')}</small>
         </div>
       </div>
 
       {error && (
-        <div className="error-message">{error}</div>
+        <div className="error-message">{t(error)}</div>
       )}
 
       {success && (
-        <div className="customer-success">{success}</div>
+        <div className="customer-success">{t(success)}</div>
       )}
 
       <section className="customer-table-card">
@@ -267,7 +389,8 @@ export default function Customers() {
             <Search size={19} />
 
             <input
-              placeholder="Search name or WhatsApp..."
+              aria-label={t('search')}
+              placeholder={t('search')}
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -277,34 +400,26 @@ export default function Customers() {
             className="customer-refresh"
             onClick={loadCustomers}
             disabled={loading}
-            aria-label="Refresh customers"
+            aria-label={t('refresh')}
           >
             <RefreshCw size={18} />
           </button>
         </div>
 
         {loading ? (
-          <div className="customer-empty">
-            Loading customers...
-          </div>
+          <div className="customer-empty">{t('loading')}</div>
         ) : error ? (
-          <div className="customer-empty">
-            Customer data could not be loaded.
-          </div>
+          <div className="customer-empty">{t('loadDisplayError')}</div>
         ) : filteredCustomers.length === 0 ? (
           <div className="customer-empty">
             <Users size={40} />
 
             <h3>
-              {search
-                ? 'No matching customers'
-                : 'No customers registered yet'}
+              {t(search ? 'noMatch' : 'noCustomers')}
             </h3>
 
             <p>
-              {search
-                ? 'Try another name or phone number.'
-                : 'Register your first customer to get started.'}
+              {t(search ? 'searchHint' : 'registerHint')}
             </p>
           </div>
         ) : (
@@ -312,11 +427,11 @@ export default function Customers() {
             <table className="customer-table">
               <thead>
                 <tr>
-                  <th>Customer</th>
-                  <th>WhatsApp</th>
-                  <th>Address</th>
-                  <th>Acquisition Source</th>
-                  <th>Registered</th>
+                  <th>{t('customer')}</th>
+                  <th>{t('whatsapp')}</th>
+                  <th>{t('address')}</th>
+                  <th>{t('acquisition')}</th>
+                  <th>{t('registered')}</th>
                 </tr>
               </thead>
 
@@ -349,11 +464,7 @@ export default function Customers() {
                     </td>
 
                     <td>
-                      {new Date(
-                        customer.created_at
-                      ).toLocaleDateString('en-GB', {
-                        timeZone: 'Asia/Makassar',
-                      })}
+                      {localizedDate(customer.created_at)}
                     </td>
                   </tr>
                 ))}
@@ -374,15 +485,13 @@ export default function Customers() {
           >
 
             <div className="customer-modal-header">
-              <h2 id="customer-form-title">
-                Register Customer
-              </h2>
+              <h2 id="customer-form-title">{t('register')}</h2>
 
               <button
                 className="customer-close"
                 onClick={() => setShowForm(false)}
                 disabled={saving}
-                aria-label="Close"
+                aria-label={t('close')}
               >
                 <X size={22} />
               </button>
@@ -390,79 +499,84 @@ export default function Customers() {
 
             <form onSubmit={registerCustomer}>
 
-              <label htmlFor="customer-name">
-                Full Name *
-              </label>
+              <label htmlFor="customer-name">{t('fullName')}</label>
 
               <input
                 id="customer-name"
-                placeholder="Enter customer name"
+                placeholder={t('namePlaceholder')}
                 value={fullName}
+                disabled={saving}
                 onChange={e => setFullName(e.target.value)}
                 required
               />
 
-              <label htmlFor="customer-phone">
-                WhatsApp Number *
-              </label>
+              <label htmlFor="customer-phone">{t('phone')}</label>
 
               <input
                 id="customer-phone"
                 type="tel"
+                autoComplete="tel"
+                aria-describedby="customer-phone-hint"
                 placeholder="081234567890"
                 value={phone}
+                disabled={saving}
                 onChange={e => setPhone(e.target.value)}
                 required
               />
 
-              <label htmlFor="customer-address">
-                Address
-              </label>
+              <small id="customer-phone-hint" style={{ display: 'block', color: '#64748B', marginBottom: 8 }}>
+                {t('phoneHint')}
+              </small>
+
+              <label htmlFor="customer-address">{t('address')}</label>
 
               <textarea
                 id="customer-address"
-                placeholder="Enter customer address"
+                placeholder={t('addressPlaceholder')}
                 value={address}
+                disabled={saving}
                 onChange={e => setAddress(e.target.value)}
                 rows={3}
               />
 
-              <label htmlFor="customer-source">
-                How did you hear about us? *
-              </label>
+              <label htmlFor="customer-source">{t('hearAbout')}</label>
 
               <select
                 id="customer-source"
                 value={source}
+                disabled={saving}
                 onChange={e => setSource(e.target.value)}
                 required
               >
-                <option value="">Select source</option>
+                <option value="">{t('chooseSource')}</option>
 
                 {sources.map(item => (
                   <option
                     key={item.value}
                     value={item.value}
                   >
-                    {item.label}
+                    {t('sourceForm.' + item.value, { defaultValue: sourceLabel(item.value) })}
                   </option>
                 ))}
               </select>
 
-              <label htmlFor="customer-details">
-                Additional Details
-              </label>
+              <label htmlFor="customer-details">{t('details')}</label>
 
               <input
                 id="customer-details"
-                placeholder="Referral name, location, etc."
+                placeholder={t(
+                  source === 'SIGNBOARD' ? 'signboardDetails'
+                    : source === 'OTHER' ? 'otherDetails'
+                    : 'detailsPlaceholder'
+                )}
                 value={details}
+                disabled={saving}
                 onChange={e => setDetails(e.target.value)}
               />
 
               {formError && (
                 <div className="error-message">
-                  {formError}
+                  {t(formError)}
                 </div>
               )}
 
@@ -471,9 +585,7 @@ export default function Customers() {
                 className="customer-add-button"
                 disabled={saving}
               >
-                {saving
-                  ? 'Registering...'
-                  : 'Register Customer'}
+                {t(saving ? 'saving' : 'register')}
               </button>
 
             </form>

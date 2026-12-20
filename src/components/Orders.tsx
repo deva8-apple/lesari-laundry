@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from 'react'
 import type { FormEvent } from 'react'
 import {
@@ -10,7 +9,163 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import './Orders.css'
+import { useTranslation } from 'react-i18next'
+import i18n from '../i18n'
 
+
+// Orders-specific translations share the same language setting as Dashboard.
+const english = {
+  "title": "Laundry Orders",
+  "description": "Manage laundry transactions.",
+  "newOrder": "New Order",
+  "visibleOrders": "Visible Orders",
+  "activeOrders": "Active Orders",
+  "unpaidOrders": "Unpaid Orders",
+  "searchOrders": "Search order or customer...",
+  "refresh": "Refresh orders",
+  "loading": "Loading orders...",
+  "loadDisplayError": "Unable to display orders.",
+  "noOrders": "No matching orders",
+  "createHint": "Create a new laundry order to get started.",
+  "orderNumber": "Order Number",
+  "customer": "Customer",
+  "service": "Service",
+  "weight": "Weight",
+  "total": "Total",
+  "payment": "Payment",
+  "workflow": "Workflow",
+  "date": "Date",
+  "paid": "Paid",
+  "unpaid": "Unpaid",
+  "createOrder": "Create Laundry Order",
+  "close": "Close",
+  "closePending": "Order confirmation is pending. Check order history before creating another order. Close anyway?",
+  "searchCustomer": "Search Customer",
+  "customerPlaceholder": "Customer name or WhatsApp",
+  "selectCustomer": "Select Customer *",
+  "chooseCustomer": "Choose customer",
+  "registerFirst": "Register a customer in the Customers menu before creating an order.",
+  "serviceLabel": "Laundry Service *",
+  "chooseService": "Choose service",
+  "weightLabel": "Laundry Weight (kg) *",
+  "weightExample": "Example: 3.5 or 3,5",
+  "specialInstructions": "Special Instructions",
+  "notesPlaceholder": "Additional laundry instructions...",
+  "unitPrice": "Price per kg",
+  "estimatedTotal": "Estimated Total",
+  "priceHint": "Final price is calculated by the database.",
+  "creating": "Creating order...",
+  "retry": "Retry Same Order",
+  "unknownCustomer": "Unknown customer",
+  "errorLoad": "Unable to load order data.",
+  "errorSelect": "Please select a customer and service.",
+  "errorWeight": "Enter a valid weight with up to 3 decimal places.",
+  "errorCreate": "Order could not be confirmed. Retry this same request or check order history before leaving.",
+  "errorConfirmation": "Order confirmation unavailable. Retry the same request.",
+  "errorConnection": "Connection interrupted. Retry to avoid creating a duplicate order.",
+  "success": "Laundry order created successfully.",
+  "service.wash": "Wash Only",
+  "service.washIron": "Wash & Iron",
+  "service.iron": "Iron Only",
+  "service.express": "Express Laundry",
+  "stage.WAITING": "Waiting",
+  "stage.WASHING": "Washing",
+  "stage.DRYING": "Drying",
+  "stage.IRONING": "Ironing",
+  "stage.READY": "Ready for Pickup",
+  "stage.COLLECTED": "Collected",
+  "stage.DELIVERED": "Delivered"
+}
+
+const indonesian: Record<keyof typeof english, string> = {
+  "title": "Pesanan Laundry",
+  "description": "Kelola transaksi laundry.",
+  "newOrder": "Pesanan Baru",
+  "visibleOrders": "Pesanan Terlihat",
+  "activeOrders": "Pesanan Aktif",
+  "unpaidOrders": "Pesanan Belum Lunas",
+  "searchOrders": "Cari nomor pesanan atau pelanggan...",
+  "refresh": "Muat ulang pesanan",
+  "loading": "Memuat pesanan...",
+  "loadDisplayError": "Pesanan tidak dapat ditampilkan.",
+  "noOrders": "Tidak ada pesanan yang sesuai",
+  "createHint": "Buat pesanan laundry baru untuk memulai.",
+  "orderNumber": "Nomor Pesanan",
+  "customer": "Pelanggan",
+  "service": "Layanan",
+  "weight": "Berat",
+  "total": "Total",
+  "payment": "Pembayaran",
+  "workflow": "Tahapan",
+  "date": "Tanggal",
+  "paid": "Lunas",
+  "unpaid": "Belum Lunas",
+  "createOrder": "Buat Pesanan Laundry",
+  "close": "Tutup",
+  "closePending": "Konfirmasi pesanan belum diterima. Periksa riwayat pesanan sebelum membuat pesanan lain. Tetap tutup?",
+  "searchCustomer": "Cari Pelanggan",
+  "customerPlaceholder": "Nama pelanggan atau WhatsApp",
+  "selectCustomer": "Pilih Pelanggan *",
+  "chooseCustomer": "Pilih pelanggan",
+  "registerFirst": "Daftarkan pelanggan di menu Pelanggan terlebih dahulu.",
+  "serviceLabel": "Jenis Layanan *",
+  "chooseService": "Pilih layanan",
+  "weightLabel": "Berat Laundry (kg) *",
+  "weightExample": "Contoh: 3,5 atau 3.5",
+  "specialInstructions": "Catatan Khusus",
+  "notesPlaceholder": "Instruksi tambahan untuk laundry...",
+  "unitPrice": "Harga per kg",
+  "estimatedTotal": "Estimasi Total",
+  "priceHint": "Harga akhir dihitung oleh sistem.",
+  "creating": "Menyimpan pesanan...",
+  "retry": "Coba Lagi Pesanan Ini",
+  "unknownCustomer": "Pelanggan tidak diketahui",
+  "errorLoad": "Data pesanan gagal dimuat. Tekan Muat ulang untuk mencoba lagi.",
+  "errorSelect": "Pilih pelanggan dan jenis layanan terlebih dahulu.",
+  "errorWeight": "Masukkan berat yang valid (maksimal 3 angka desimal).",
+  "errorCreate": "Pesanan belum terkonfirmasi. Coba lagi pesanan yang sama atau periksa riwayat sebelum keluar.",
+  "errorConfirmation": "Konfirmasi pesanan belum tersedia. Coba lagi pesanan yang sama.",
+  "errorConnection": "Koneksi terputus. Coba lagi pesanan yang sama agar tidak terjadi pesanan ganda.",
+  "success": "Pesanan laundry berhasil dibuat.",
+  "service.wash": "Cuci Saja",
+  "service.washIron": "Cuci & Setrika",
+  "service.iron": "Setrika Saja",
+  "service.express": "Laundry Kilat",
+  "stage.WAITING": "Menunggu",
+  "stage.WASHING": "Sedang Dicuci",
+  "stage.DRYING": "Pengeringan",
+  "stage.IRONING": "Penyetrikaan",
+  "stage.READY": "Siap Diambil",
+  "stage.COLLECTED": "Sudah Diambil",
+  "stage.DELIVERED": "Sudah Diantar"
+}
+
+i18n.addResourceBundle('en', 'orders', english, true, true)
+i18n.addResourceBundle('id', 'orders', indonesian, true, true)
+
+// Historical order snapshots store service names rather than a stable code.
+const serviceKeys: Record<string, string> = {
+  'wash only': 'service.wash',
+  'wash': 'service.wash',
+  'cuci saja': 'service.wash',
+  'cuci only': 'service.wash',
+  'cuci_only': 'service.wash',
+  'wash & iron': 'service.washIron',
+  'wash and iron': 'service.washIron',
+  'wash + iron': 'service.washIron',
+  'wash & ironing': 'service.washIron',
+  'cuci & setrika': 'service.washIron',
+  'cuci dan setrika': 'service.washIron',
+  'cuci_setrika': 'service.washIron',
+  'iron only': 'service.iron',
+  'ironing only': 'service.iron',
+  'setrika saja': 'service.iron',
+  'setrika_only': 'service.iron',
+  'express laundry': 'service.express',
+  'express': 'service.express',
+  'laundry kilat': 'service.express',
+  'laundry express': 'service.express',
+}
 type Customer = {
   id: string
   full_name: string
@@ -86,6 +241,19 @@ async function fetchAll<T>(
 }
 
 export default function Orders() {
+  const { t, i18n: language } = useTranslation('orders')
+  const serviceName = (name: string) => {
+    const key = serviceKeys[name.trim().toLowerCase()]
+    return key ? t(key) : name
+  }
+  const stageName = (status: string) =>
+    t('stage.' + status, { defaultValue: status })
+  const localizedDate = (value: string) =>
+    new Date(value).toLocaleDateString(
+      language.resolvedLanguage === 'id' ? 'id-ID' : 'en-GB',
+      { timeZone: 'Asia/Makassar' }
+    )
+
   const [orders, setOrders] = useState<Order[]>([])
   const [customers, setCustomers] = useState<Customer[]>([])
   const [services, setServices] = useState<Service[]>([])
@@ -153,7 +321,7 @@ export default function Orders() {
         )
       )
     } catch {
-      setError('Unable to load order data.')
+      setError('errorLoad')
     } finally {
       setLoading(false)
     }
@@ -167,17 +335,24 @@ export default function Orders() {
     service => service.id === serviceId
   )
 
-  const weightNumber = Number(weight)
+  // Staff may enter 3,5 or 3.5. The database still receives numeric kilograms.
+  const normalizedWeight = weight.trim().replace(',', '.')
+  const weightNumber = Number(normalizedWeight)
+  const validWeight =
+    /^\d+(\.\d{1,3})?$/.test(normalizedWeight) &&
+    Number.isFinite(weightNumber) &&
+    weightNumber > 0 &&
+    weightNumber <= 99999.999
 
   const totalAmount = Math.round(
-    Math.max(0, weightNumber || 0) *
+    (validWeight ? weightNumber : 0) *
     (selectedService?.price_per_kg || 0)
   )
 
   function customerName(id: string) {
     return customers.find(
       customer => customer.id === id
-    )?.full_name || 'Unknown customer'
+    )?.full_name || t('unknownCustomer')
   }
 
   function openOrderForm() {
@@ -204,19 +379,14 @@ export default function Orders() {
     if (!pendingRequest) {
       if (!customerId || !serviceId) {
         setFormError(
-          'Please select a customer and service.'
+          'errorSelect'
         )
         return
       }
 
-      if (
-        !/^\d+(\.\d{1,3})?$/.test(weight) ||
-        !Number.isFinite(weightNumber) ||
-        weightNumber <= 0 ||
-        weightNumber > 99999.999
-      ) {
+      if (!validWeight) {
         setFormError(
-          'Enter a valid weight with up to 3 decimal places.'
+          'errorWeight'
         )
         return
       }
@@ -241,28 +411,27 @@ export default function Orders() {
       )
 
       if (error) {
-        setFormError(
-          error.message +
-          ' — Retry the same request or verify order history before leaving.'
-        )
+        // Keep the diagnostic visible in DevTools without showing raw DB errors to staff.
+        console.warn('[Lesari Orders] create_laundry_order failed', { code: error.code, message: error.message })
+        setFormError('errorCreate')
         return
       }
 
       if (!data) {
         setFormError(
-          'Order confirmation unavailable. Retry the same request.'
+          'errorConfirmation'
         )
         return
       }
 
       setPendingRequest(null)
       setShowForm(false)
-      setSuccess('Laundry order created successfully.')
+      setSuccess('success')
 
       await loadData()
     } catch {
       setFormError(
-        'Connection interrupted. Retry to avoid creating a duplicate order.'
+        'errorConnection'
       )
     } finally {
       setSaving(false)
@@ -283,7 +452,19 @@ export default function Orders() {
       order.order_number,
       customerName(order.customer_id),
       order.service_name,
+      serviceName(order.service_name),
+      language.t(serviceKeys[order.service_name.trim().toLowerCase()] || 'service.unknown', {
+        ns: 'orders', lng: 'en', defaultValue: order.service_name,
+      }),
+      language.t(serviceKeys[order.service_name.trim().toLowerCase()] || 'service.unknown', {
+        ns: 'orders', lng: 'id', defaultValue: order.service_name,
+      }),
       order.workflow_status,
+      stageName(order.workflow_status),
+      language.t('stage.' + order.workflow_status, { ns: 'orders', lng: 'en', defaultValue: order.workflow_status }),
+      language.t('stage.' + order.workflow_status, { ns: 'orders', lng: 'id', defaultValue: order.workflow_status }),
+      order.payment_status,
+      order.payment_status === 'PAID_PUBLISHED' ? english.paid + ' ' + indonesian.paid : english.unpaid + ' ' + indonesian.unpaid,
     ].join(' ').toLowerCase().includes(
       search.toLowerCase().trim()
     )
@@ -306,8 +487,8 @@ export default function Orders() {
 
       <div className="orders-toolbar">
         <div>
-          <h2>Laundry Orders</h2>
-          <p>Manage laundry transactions.</p>
+          <h2>{t('title')}</h2>
+          <p>{t('description')}</p>
         </div>
 
         <button
@@ -316,32 +497,32 @@ export default function Orders() {
           disabled={loading || !!error}
         >
           <Plus size={18} />
-          New Order
+          {t('newOrder')}
         </button>
       </div>
 
       <div className="order-stats">
-        {[
-          ['Visible Orders', orders.length],
-          ['Active Orders', activeOrders.length],
-          ['Unpaid Orders', unpaidOrders.length],
-        ].map(([label, value]) => (
+        {([
+          ['visibleOrders', orders.length],
+          ['activeOrders', activeOrders.length],
+          ['unpaidOrders', unpaidOrders.length],
+        ] as const).map(([label, value]) => (
           <div
             className="order-stat-card"
             key={label}
           >
-            <p>{label}</p>
+            <p>{t(label)}</p>
             <h2>{loading || error ? '—' : value}</h2>
           </div>
         ))}
       </div>
 
       {error && (
-        <div className="error-message">{error}</div>
+        <div className="error-message">{t(error)}</div>
       )}
 
       {success && (
-        <div className="order-success">{success}</div>
+        <div className="order-success">{t(success)}</div>
       )}
 
       <section className="order-table-card">
@@ -351,7 +532,8 @@ export default function Orders() {
             <Search size={19} />
 
             <input
-              placeholder="Search order or customer..."
+              aria-label={t('searchOrders')}
+              placeholder={t('searchOrders')}
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -361,39 +543,35 @@ export default function Orders() {
             className="order-refresh"
             onClick={loadData}
             disabled={loading}
-            aria-label="Refresh orders"
+            aria-label={t('refresh')}
           >
             <RefreshCw size={18} />
           </button>
         </div>
 
         {loading ? (
-          <div className="order-empty">
-            Loading orders...
-          </div>
+          <div className="order-empty">{t('loading')}</div>
         ) : error ? (
-          <div className="order-empty">
-            Unable to display orders.
-          </div>
+          <div className="order-empty">{t('loadDisplayError')}</div>
         ) : filteredOrders.length === 0 ? (
           <div className="order-empty">
             <ClipboardList size={42} />
-            <h3>No matching orders</h3>
-            <p>Create a new laundry order to get started.</p>
+            <h3>{t('noOrders')}</h3>
+            <p>{t('createHint')}</p>
           </div>
         ) : (
           <div className="order-table-scroll">
             <table className="order-table">
               <thead>
                 <tr>
-                  <th>Order Number</th>
-                  <th>Customer</th>
-                  <th>Service</th>
-                  <th>Weight</th>
-                  <th>Total</th>
-                  <th>Payment</th>
-                  <th>Workflow</th>
-                  <th>Date</th>
+                  <th>{t('orderNumber')}</th>
+                  <th>{t('customer')}</th>
+                  <th>{t('service')}</th>
+                  <th>{t('weight')}</th>
+                  <th>{t('total')}</th>
+                  <th>{t('payment')}</th>
+                  <th>{t('workflow')}</th>
+                  <th>{t('date')}</th>
                 </tr>
               </thead>
 
@@ -406,7 +584,7 @@ export default function Orders() {
 
                     <td>{customerName(order.customer_id)}</td>
 
-                    <td>{order.service_name}</td>
+                    <td>{serviceName(order.service_name)}</td>
 
                     <td>{order.weight_kg} kg</td>
 
@@ -422,24 +600,18 @@ export default function Orders() {
                           ? 'order-paid'
                           : 'order-unpaid'
                       }>
-                        {order.payment_status === 'PAID_PUBLISHED'
-                          ? 'Paid'
-                          : 'Unpaid'}
+                        {t(order.payment_status === 'PAID_PUBLISHED' ? 'paid' : 'unpaid')}
                       </span>
                     </td>
 
                     <td>
                       <span className="order-stage">
-                        {order.workflow_status}
+                        {stageName(order.workflow_status)}
                       </span>
                     </td>
 
                     <td>
-                      {new Date(
-                        order.created_at
-                      ).toLocaleDateString('en-GB', {
-                        timeZone: 'Asia/Makassar',
-                      })}
+                      {localizedDate(order.created_at)}
                     </td>
                   </tr>
                 ))}
@@ -460,19 +632,17 @@ export default function Orders() {
           >
 
             <div className="order-modal-header">
-              <h2 id="order-form-title">
-                Create Laundry Order
-              </h2>
+              <h2 id="order-form-title">{t('createOrder')}</h2>
 
               <button
                 className="order-close"
                 disabled={saving}
-                aria-label="Close"
+                aria-label={t('close')}
                 onClick={() => {
                   if (
                     pendingRequest &&
                     !window.confirm(
-                      'Order confirmation is pending. Check order history before creating another order. Close anyway?'
+                      t('closePending')
                     )
                   ) return
 
@@ -486,10 +656,11 @@ export default function Orders() {
 
             <form onSubmit={createOrder}>
 
-              <label>Search Customer</label>
+              <label htmlFor="order-customer-search">{t('searchCustomer')}</label>
 
               <input
-                placeholder="Customer name or WhatsApp"
+                id="order-customer-search"
+                placeholder={t('customerPlaceholder')}
                 value={customerSearch}
                 disabled={formLocked}
                 onChange={e =>
@@ -497,9 +668,7 @@ export default function Orders() {
                 }
               />
 
-              <label htmlFor="order-customer">
-                Select Customer *
-              </label>
+              <label htmlFor="order-customer">{t('selectCustomer')}</label>
 
               <select
                 id="order-customer"
@@ -510,9 +679,7 @@ export default function Orders() {
                 }
                 required
               >
-                <option value="">
-                  Choose customer
-                </option>
+                <option value="">{t('chooseCustomer')}</option>
 
                 {customers
                   .filter(customer =>
@@ -532,15 +699,10 @@ export default function Orders() {
               </select>
 
               {customers.length === 0 && (
-                <p className="order-hint">
-                  Register a customer in the Customers
-                  menu before creating an order.
-                </p>
+                <p className="order-hint">{t('registerFirst')}</p>
               )}
 
-              <label htmlFor="order-service">
-                Laundry Service *
-              </label>
+              <label htmlFor="order-service">{t('serviceLabel')}</label>
 
               <select
                 id="order-service"
@@ -551,45 +713,37 @@ export default function Orders() {
                 }
                 required
               >
-                <option value="">
-                  Choose service
-                </option>
+                <option value="">{t('chooseService')}</option>
 
                 {services.map(service => (
                   <option
                     key={service.id}
                     value={service.id}
                   >
-                    {service.service_name} — {rupiah(service.price_per_kg)}/kg
+                    {serviceName(service.service_name)} — {rupiah(service.price_per_kg)}/kg
                   </option>
                 ))}
               </select>
 
-              <label htmlFor="order-weight">
-                Laundry Weight (kg) *
-              </label>
+              <label htmlFor="order-weight">{t('weightLabel')}</label>
 
               <input
                 id="order-weight"
-                type="number"
-                min="0.001"
-                max="99999.999"
-                step="0.001"
-                placeholder="Example: 3.5"
+                type="text"
+                inputMode="decimal"
+                placeholder={t('weightExample')}
                 value={weight}
                 disabled={formLocked}
                 onChange={e => setWeight(e.target.value)}
                 required
               />
 
-              <label htmlFor="order-notes">
-                Special Instructions
-              </label>
+              <label htmlFor="order-notes">{t('specialInstructions')}</label>
 
               <textarea
                 id="order-notes"
                 rows={3}
-                placeholder="Additional laundry instructions..."
+                placeholder={t('notesPlaceholder')}
                 value={notes}
                 disabled={formLocked}
                 onChange={e => setNotes(e.target.value)}
@@ -598,7 +752,7 @@ export default function Orders() {
               <div className="order-calculation">
 
                 <div>
-                  <span>Price per kg</span>
+                  <span>{t('unitPrice')}</span>
                   <strong>
                     {rupiah(
                       selectedService?.price_per_kg || 0
@@ -607,24 +761,22 @@ export default function Orders() {
                 </div>
 
                 <div>
-                  <span>Weight</span>
-                  <strong>{weightNumber || 0} kg</strong>
+                  <span>{t('weight')}</span>
+                  <strong>{validWeight ? weightNumber : 0} kg</strong>
                 </div>
 
                 <div className="order-total">
-                  <span>Estimated Total</span>
+                  <span>{t('estimatedTotal')}</span>
                   <strong>{rupiah(totalAmount)}</strong>
                 </div>
 
-                <small>
-                  Final price is calculated by the database.
-                </small>
+                <small>{t('priceHint')}</small>
 
               </div>
 
               {formError && (
                 <div className="error-message">
-                  {formError}
+                  {t(formError)}
                 </div>
               )}
 
@@ -639,11 +791,7 @@ export default function Orders() {
                      weightNumber <= 0))
                 }
               >
-                {saving
-                  ? 'Creating order...'
-                  : pendingRequest
-                    ? 'Retry Same Order'
-                    : 'Create Laundry Order'}
+                {t(saving ? 'creating' : pendingRequest ? 'retry' : 'createOrder')}
               </button>
 
             </form>
