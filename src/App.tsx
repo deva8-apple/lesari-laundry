@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
+import Dashboard from './components/Dashboard'
 import './App.css'
 
 type Staff = {
@@ -103,44 +104,20 @@ function App() {
     )
   }
 
-  if (staff) {
-    return (
-      <main className="login-page">
-        <div className="login-container">
-          <header className="brand">
-            <img
-              src="/lesari-logo.png"
-              alt="Lesari Laundry"
-              className="brand-logo"
-            />
-          </header>
+if (staff) {
+  return (
+    <>
+      {error && (
+        <div className="error-message">{error}</div>
+      )}
 
-          <section className="login-card">
-            <h2>{staff.role === 'OWNER'
-              ? 'Owner Dashboard'
-              : 'Admin Dashboard'}</h2>
-
-            <p>Welcome back, {staff.full_name}.</p>
-
-            <p>Account role: {staff.role}</p>
-
-            <p>Authentication successful.</p>
-
-            {error && (
-              <div className="error-message">{error}</div>
-            )}
-
-            <button
-              className="primary-button"
-              onClick={handleLogout}
-            >
-              Sign out
-            </button>
-          </section>
-        </div>
-      </main>
-    )
-  }
+      <Dashboard
+        staff={staff}
+        onLogout={handleLogout}
+      />
+    </>
+  )
+}
 
   return (
     <main className="login-page">
