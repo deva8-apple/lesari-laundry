@@ -1,0 +1,152 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F8FAFC;
+  color: #0F172A;
+  padding: 24px;
+}
+
+.login-container {
+  width: 100%;
+  max-width: 420px;
+}
+
+.brand {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.brand-icon {
+  width: 60px;
+  height: 60px;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  background: #0284C7;
+  color: white;
+  border-radius: 16px;
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.brand h1 {
+  font-size: 30px;
+  margin: 16px 0 8px;
+}
+
+.brand p, .login-card p {
+  color: #64748B;
+  font-size: 14px;
+}
+
+.login-card {
+  background: white;
+  padding: 28px;
+  border: 1px solid #E2E8F0;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+}
+
+.login-card h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+form {
+  margin-top: 24px;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  background: white;
+  color: #0F172A;
+  font-size: 16px;
+  margin-bottom: 20px;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-button {
+  background: #0284C7;
+  color: white;
+  border: none;
+}
+
+.primary-button:hover {
+  background: #0369A1;
+}
+
+.separator {
+  text-align: center;
+  color: #64748B;
+  font-size: 13px;
+  margin: 24px 0;
+}
+
+.google-button {
+  background: white;
+  color: #0F172A;
+  border: 1px solid #CBD5E1;
+}
+
+footer {
+  text-align: center;
+  color: #64748B;
+  font-size: 12px;
+  margin-top: 24px;
+}
+.brand-logo {
+  width: 180px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 16px;
+}
+.error-message {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
